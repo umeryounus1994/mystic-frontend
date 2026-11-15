@@ -19,8 +19,22 @@ export class CreateHuntComponent implements OnInit {
   allCreatures: any = [];
   optionFiles: (File | undefined)[] = [];
   reward: File | undefined = undefined;
+  listImage: File | undefined = undefined;
+  listImagePreview: string | null = null;
   public QrCode: string = "";
   public qrCodeDownloadLink: SafeUrl = "";
+  readonly priceLevels = ['1.99', '2.99', '4.99', '6.99', '9.99'];
+  readonly defaultImages = [
+    { value: 'chest', labelKey: 'FORMS.DEFAULT_IMAGE_CHEST' },
+    { value: 'map', labelKey: 'FORMS.DEFAULT_IMAGE_MAP' },
+    { value: 'compass', labelKey: 'FORMS.DEFAULT_IMAGE_COMPASS' },
+    { value: 'door', labelKey: 'FORMS.DEFAULT_IMAGE_DOOR' },
+  ];
+
+  get isPremiumHunt(): boolean {
+    const v = this.questForm?.get('premium_hunt')?.value;
+    return v === true || v === 'true';
+  }
 
   constructor(
     private api: RestApiService, 
@@ -146,14 +160,34 @@ export class CreateHuntComponent implements OnInit {
       premium_hunt: [false],
       have_qr: [false],
       hunt_package: [],
+      price_level: [''],
+      language: ['german', Validators.required],
+      default_image: ['chest', Validators.required],
       qr_code: [this.QrCode],
       treasure_hunt_start_date: ['', [Validators.required]],
       treasure_hunt_end_date: ['', [Validators.required]],
       questions: this.fb.array([])
     }, { validators: this.dateRangeValidator });
+
+    this.questForm.get('premium_hunt')?.valueChanges.subscribe(() => {
+      this.syncPriceLevelValidators();
+    });
+    this.syncPriceLevelValidators();
     
     this.addQuestion();
     this.getAllCreatures()
+  }
+
+  syncPriceLevelValidators() {
+    const ctrl = this.questForm?.get('price_level');
+    if (!ctrl) return;
+    if (this.isPremiumHunt) {
+      ctrl.setValidators([Validators.required]);
+    } else {
+      ctrl.clearValidators();
+      ctrl.setValue('');
+    }
+    ctrl.updateValueAndValidity({ emitEvent: false });
   }
 
   get f() { return this.questForm?.controls; }
@@ -299,11 +333,19 @@ export class CreateHuntComponent implements OnInit {
       }
       if (this.f['treasure_hunt_start_date']?.errors) errors.push('Start Date');
       if (this.f['treasure_hunt_end_date']?.errors) errors.push('End Date');
+      if (this.f['language']?.errors) errors.push('Language');
+      if (this.f['default_image']?.errors) errors.push('Default image');
+      if (this.isPremiumHunt && this.f['price_level']?.errors) errors.push('Price');
       
       if (errors.length > 0) {
         Swal.fire("Validation Error!", `Please fix errors in: ${errors.join(', ')}`, "error");
       }
       return; // Don't proceed if form is invalid
+    }
+
+    if (this.isPremiumHunt && !formValue.price_level) {
+      Swal.fire("Validation Error!", "Please select a price for premium hunts", "error");
+      return;
     }
     
     // Additional validation for numeric fields
@@ -401,6 +443,11 @@ export class CreateHuntComponent implements OnInit {
     fD.append('hunt_longitude', formData?.hunt_longitude);
     fD.append('premium_hunt', formData?.premium_hunt);
     fD.append('hunt_package', formData?.hunt_package);
+    fD.append('language', formData?.language || 'german');
+    fD.append('default_image', formData?.default_image || 'chest');
+    if (this.isPremiumHunt && formData?.price_level) {
+      fD.append('price_level', formData.price_level);
+    }
     fD.append('treasure_hunt_start_date', formData?.treasure_hunt_start_date);
     fD.append('treasure_hunt_end_date', formData?.treasure_hunt_end_date);
     fD.append('have_qr', formData?.have_qr);
@@ -415,6 +462,9 @@ export class CreateHuntComponent implements OnInit {
     });
     if(this.reward){
       fD.append('reward', this.reward!, this.reward?.name);
+    }
+    if (this.listImage) {
+      fD.append('treasure_hunt_image', this.listImage, this.listImage.name);
     }
     this.sp.show();
     this.api.postImageData('hunt/createTreasureHuntAdmin', fD)
@@ -478,5 +528,32 @@ export class CreateHuntComponent implements OnInit {
     if (!Number.isNaN(index) && index >= 0) {
       this.optionFiles[index] = event.target.files[0];
     }
+  }
+
+  onListImageSelected(event: any) {
+    const file: File | undefined = event?.target?.files?.[0];
+    if (!file) {
+      this.listImage = undefined;
+      this.listImagePreview = null;
+      return;
+    }
+    const okType = ['image/jpeg', 'image/png', 'image/jpg'].includes(file.type)
+      || /\.(jpe?g|png)$/i.test(file.name);
+    if (!okType) {
+      Swal.fire("Validation Error!", "Please upload a JPG or PNG image", "error");
+      event.target.value = '';
+      return;
+    }
+    if (file.size > 1024 * 1024) {
+      Swal.fire("Validation Error!", "Image must be max. 1 MB", "error");
+      event.target.value = '';
+      return;
+    }
+    this.listImage = file;
+    const reader = new FileReader();
+    reader.onload = () => {
+      this.listImagePreview = reader.result as string;
+    };
+    reader.readAsDataURL(file);
   }
 }

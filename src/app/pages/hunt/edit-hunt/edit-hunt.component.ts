@@ -20,10 +20,25 @@ export class EditHuntComponent implements OnInit {
   allCreatures: any = [];
   optionFiles: (File | undefined)[] = [];
   reward: File | undefined = undefined;
+  listImage: File | undefined = undefined;
+  listImagePreview: string | null = null;
+  currentListImage: string | null = null;
   Id = "";
   rewardFile="";
   public QrCode: string = "";
   public qrCodeDownloadLink: SafeUrl = "";
+  readonly priceLevels = ['1.99', '2.99', '4.99', '6.99', '9.99'];
+  readonly defaultImages = [
+    { value: 'chest', labelKey: 'FORMS.DEFAULT_IMAGE_CHEST' },
+    { value: 'map', labelKey: 'FORMS.DEFAULT_IMAGE_MAP' },
+    { value: 'compass', labelKey: 'FORMS.DEFAULT_IMAGE_COMPASS' },
+    { value: 'door', labelKey: 'FORMS.DEFAULT_IMAGE_DOOR' },
+  ];
+
+  get isPremiumHunt(): boolean {
+    const v = this.questForm?.get('premium_hunt')?.value;
+    return v === true || v === 'true';
+  }
   
   constructor(
     private api: RestApiService, 
@@ -152,6 +167,9 @@ export class EditHuntComponent implements OnInit {
       hunt_longitude: ['', [Validators.required, this.validateLongitude]],
       premium_hunt: [false],
       hunt_package: [],
+      price_level: [''],
+      language: ['german', Validators.required],
+      default_image: ['chest', Validators.required],
       treasure_hunt_start_date: ['', [Validators.required]],
       treasure_hunt_end_date: ['', [Validators.required]],
       questions: this.fb.array([]),
@@ -159,8 +177,25 @@ export class EditHuntComponent implements OnInit {
       have_qr: [false],
     }, { validators: this.dateRangeValidator });
 
+    this.questForm.get('premium_hunt')?.valueChanges.subscribe(() => {
+      this.syncPriceLevelValidators();
+    });
+    this.syncPriceLevelValidators();
+
     this.getAllCreatures()
     this.getProductDetails()
+  }
+
+  syncPriceLevelValidators() {
+    const ctrl = this.questForm?.get('price_level');
+    if (!ctrl) return;
+    if (this.isPremiumHunt) {
+      ctrl.setValidators([Validators.required]);
+    } else {
+      ctrl.clearValidators();
+      ctrl.setValue('');
+    }
+    ctrl.updateValueAndValidity({ emitEvent: false });
   }
 
   getProductDetails() {
@@ -172,18 +207,30 @@ export class EditHuntComponent implements OnInit {
         this.questForm.controls['no_of_xp'].setValue(response?.data?.no_of_xp);
         this.questForm.controls['no_of_crypes'].setValue(response?.data?.no_of_crypes);
         this.questForm.controls['level_increase'].setValue(response?.data?.level_increase);
-        this.questForm.controls['premium_hunt'].setValue(response?.data?.premium_hunt);
+        this.questForm.controls['premium_hunt'].setValue(
+          response?.data?.premium_hunt === true || response?.data?.premium_hunt === 'true'
+            ? 'true'
+            : 'false'
+        );
         this.questForm.controls['have_qr'].setValue(response?.data?.have_qr);
         this.questForm.controls['hunt_package'].setValue(response?.data?.hunt_package);
+        this.questForm.controls['language'].setValue(response?.data?.language || 'german');
+        this.questForm.controls['default_image'].setValue(response?.data?.default_image || 'chest');
+        this.questForm.controls['price_level'].setValue(response?.data?.price_level || '');
         this.questForm.controls['mythica_ID'].setValue(response?.data?.mythicaID);
         this.questForm.controls['hunt_latitude'].setValue(response?.data?.location?.coordinates[0]);
         this.questForm.controls['hunt_longitude'].setValue(response?.data?.location?.coordinates[1]);
         
         // Format dates properly for date input (YYYY-MM-DD format)
-        const startDate = moment(response?.data?.mission_start_date).format("YYYY-MM-DD");
-        const endDate = moment(response?.data?.mission_end_date).format("YYYY-MM-DD");
+        const startRaw = response?.data?.treasure_hunt_start_date || response?.data?.mission_start_date;
+        const endRaw = response?.data?.treasure_hunt_end_date || response?.data?.mission_end_date;
+        const startDate = moment(startRaw).format("YYYY-MM-DD");
+        const endDate = moment(endRaw).format("YYYY-MM-DD");
         this.questForm.controls['treasure_hunt_start_date'].setValue(startDate);
         this.questForm.controls['treasure_hunt_end_date'].setValue(endDate);
+
+        this.currentListImage = response?.data?.treasure_hunt_image || null;
+        this.syncPriceLevelValidators();
         
         this.rewardFile = response?.data?.reward_file;
         this.QrCode = response?.data?.qr_code != "" ? response?.data?.qr_code : Math.floor(new Date().valueOf() * Math.random()).toString()+(new Date().getTime()).toString(36);
@@ -480,10 +527,15 @@ export class EditHuntComponent implements OnInit {
     fD.append('hunt_longitude', formData?.hunt_longitude);
     fD.append('premium_hunt', formData?.premium_hunt);
     fD.append('hunt_package', formData?.hunt_package);
+    fD.append('language', formData?.language || 'german');
+    fD.append('default_image', formData?.default_image || 'chest');
+    if (this.isPremiumHunt && formData?.price_level) {
+      fD.append('price_level', formData.price_level);
+    }
     fD.append('treasure_hunt_start_date', formData?.treasure_hunt_start_date);
     fD.append('treasure_hunt_end_date', formData?.treasure_hunt_end_date);
     fD.append('have_qr', formData?.have_qr);
-    if(formData?.have_qr === 'true'){
+    if(formData?.have_qr === 'true' || formData?.have_qr === true){
       fD.append('qr_code', this.QrCode);
     }
     fD.append('questions', JSON.stringify(formData?.questions));
@@ -494,6 +546,9 @@ export class EditHuntComponent implements OnInit {
     });
     if(this.reward){
       fD.append('reward', this.reward!, this.reward?.name);
+    }
+    if (this.listImage) {
+      fD.append('treasure_hunt_image', this.listImage, this.listImage.name);
     }
     this.sp.show();
     this.api.postImageData('hunt/updateTreasureHuntAdmin/'+this.Id, fD)
@@ -557,6 +612,33 @@ export class EditHuntComponent implements OnInit {
     if (!Number.isNaN(index) && index >= 0) {
       this.optionFiles[index] = event.target.files[0];
     }
+  }
+
+  onListImageSelected(event: any) {
+    const file: File | undefined = event?.target?.files?.[0];
+    if (!file) {
+      this.listImage = undefined;
+      this.listImagePreview = null;
+      return;
+    }
+    const okType = ['image/jpeg', 'image/png', 'image/jpg'].includes(file.type)
+      || /\.(jpe?g|png)$/i.test(file.name);
+    if (!okType) {
+      Swal.fire("Validation Error!", "Please upload a JPG or PNG image", "error");
+      event.target.value = '';
+      return;
+    }
+    if (file.size > 1024 * 1024) {
+      Swal.fire("Validation Error!", "Image must be max. 1 MB", "error");
+      event.target.value = '';
+      return;
+    }
+    this.listImage = file;
+    const reader = new FileReader();
+    reader.onload = () => {
+      this.listImagePreview = reader.result as string;
+    };
+    reader.readAsDataURL(file);
   }
 
   onLatitudeInput(event: any) {

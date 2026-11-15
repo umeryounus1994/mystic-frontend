@@ -20,8 +20,17 @@ export class EditMissionComponent implements OnInit {
   allCreatures: any = [];
   optionFiles: (File | undefined)[] = [];
   reward: File | undefined = undefined;
+  listImage: File | undefined = undefined;
+  listImagePreview: string | null = null;
+  currentListImage: string | null = null;
   Id="";
   rewardFile ='';
+  readonly defaultImages = [
+    { value: 'chest', labelKey: 'FORMS.DEFAULT_IMAGE_CHEST' },
+    { value: 'map', labelKey: 'FORMS.DEFAULT_IMAGE_MAP' },
+    { value: 'compass', labelKey: 'FORMS.DEFAULT_IMAGE_COMPASS' },
+    { value: 'door', labelKey: 'FORMS.DEFAULT_IMAGE_DOOR' },
+  ];
 
   constructor(
     private api: RestApiService, 
@@ -132,6 +141,8 @@ export class EditMissionComponent implements OnInit {
       mission_longitude: ['', [Validators.required, this.validateLongitude]],
       mission_start_date: ['', [Validators.required]],
       mission_end_date: ['', [Validators.required]],
+      language: ['german', Validators.required],
+      default_image: ['chest', Validators.required],
       questions: this.fb.array([])
     }, { validators: this.dateRangeValidator });
     
@@ -157,6 +168,9 @@ export class EditMissionComponent implements OnInit {
         const endDate = moment(response?.data?.mission_end_date).format("YYYY-MM-DD");
         this.questForm.controls['mission_start_date'].setValue(startDate);
         this.questForm.controls['mission_end_date'].setValue(endDate);
+        this.questForm.controls['language'].setValue(response?.data?.language || 'german');
+        this.questForm.controls['default_image'].setValue(response?.data?.default_image || 'chest');
+        this.currentListImage = response?.data?.mission_image || null;
         
         this.rewardFile = response?.data?.reward_file;
         if(response?.data?.quiz && response?.data?.quiz.length > 0){
@@ -433,6 +447,8 @@ export class EditMissionComponent implements OnInit {
     fD.append('mission_longitude', formData?.mission_longitude);
     fD.append('mission_start_date', formData?.mission_start_date);
     fD.append('mission_end_date', formData?.mission_end_date);
+    fD.append('language', formData?.language || 'german');
+    fD.append('default_image', formData?.default_image || 'chest');
     fD.append('rewardFile', this.rewardFile);
     fD.append('questions', JSON.stringify(formData?.questions));
     this.optionFiles.forEach((file, index) => {
@@ -442,6 +458,9 @@ export class EditMissionComponent implements OnInit {
     });
     if(this.reward){
       fD.append('reward', this.reward!, this.reward?.name);
+    }
+    if (this.listImage) {
+      fD.append('mission_image', this.listImage, this.listImage.name);
     }
 
     this.sp.show();
@@ -470,6 +489,33 @@ export class EditMissionComponent implements OnInit {
     if (!Number.isNaN(index) && index >= 0) {
       this.optionFiles[index] = event.target.files[0];
     }
+  }
+
+  onListImageSelected(event: any) {
+    const file: File | undefined = event?.target?.files?.[0];
+    if (!file) {
+      this.listImage = undefined;
+      this.listImagePreview = null;
+      return;
+    }
+    const okType = ['image/jpeg', 'image/png', 'image/jpg'].includes(file.type)
+      || /\.(jpe?g|png)$/i.test(file.name);
+    if (!okType) {
+      Swal.fire("Validation Error!", "Please upload a JPG or PNG image", "error");
+      event.target.value = '';
+      return;
+    }
+    if (file.size > 1024 * 1024) {
+      Swal.fire("Validation Error!", "Image must be max. 1 MB", "error");
+      event.target.value = '';
+      return;
+    }
+    this.listImage = file;
+    const reader = new FileReader();
+    reader.onload = () => {
+      this.listImagePreview = reader.result as string;
+    };
+    reader.readAsDataURL(file);
   }
 
   findEmptyFields(quizData:any) {

@@ -129,45 +129,109 @@
                                 <small class="text-muted">Range: -180 to 180 (cannot be 0)</small>
                             </div>
                             <div class="col-lg-3">
-                                <label class="form-label">Premium Hunt?</label>
+                                <label class="form-label">{{ 'FORMS.PREMIUM_HUNT' | translate }}?</label>
                                 <select class="form-select js-choice z-index-9" 
                                 formControlName="premium_hunt" aria-label=".form-select-sm"
                                 [ngClass]="{ 'is-invalid': submitted && f['premium_hunt']?.errors }">
-                                    <option value="" selected disabled>Select Premium?</option>
-                                    <option value='true'>Yes</option>
-                                    <option value='false'>No</option>
+                                    <option value="" selected disabled>{{ 'FORMS.SELECT_PREMIUM' | translate }}?</option>
+                                    <option value='true'>{{ 'COMMON.YES' | translate }}</option>
+                                    <option value='false'>{{ 'COMMON.NO' | translate }}</option>
                                 </select>
                             </div>
+                            <div class="col-lg-3" *ngIf="isPremiumHunt">
+                                <label class="form-label">{{ 'FORMS.PRICE_LEVEL' | translate }} <span class="text-danger">*</span></label>
+                                <select class="form-select"
+                                formControlName="price_level"
+                                [ngClass]="{ 'is-invalid': submitted && f['price_level']?.errors }">
+                                    <option value="" disabled>{{ 'FORMS.SELECT_PRICE_LEVEL' | translate }}</option>
+                                    <option *ngFor="let p of priceLevels" [value]="p">{{ p }} €</option>
+                                </select>
+                                <div class="invalid-feedback" *ngIf="submitted && f['price_level']?.errors">
+                                    {{ 'VALIDATION.REQUIRED' | translate }}
+                                </div>
+                            </div>
                             <div class="col-lg-3">
-                                <label class="form-label">Price</label>
+                                <label class="form-label">{{ 'FORMS.LEGACY_PACKAGE' | translate }}</label>
                                 <select class="form-select js-choice z-index-9" 
                                 formControlName="hunt_package" aria-label=".form-select-sm"
                                 [ngClass]="{ 'is-invalid': submitted && f['hunt_package']?.errors }">
-                                    <option value="" selected disabled>Select Package?</option>
+                                    <option value="" selected disabled>{{ 'FORMS.SELECT_PACKAGE' | translate }}?</option>
                                     <option value='Bronze'>Bronze</option>
                                     <option value='Gold'>Gold</option>
                                     <option value='Silver'>Silver</option>
                                 </select>
                             </div>
                             <div class="col-lg-3">
-                                <label class="form-label">Have QR?</label>
+                                <label class="form-label">{{ 'FORMS.LANGUAGE' | translate }} <span class="text-danger">*</span></label>
+                                <select class="form-select" formControlName="language"
+                                    [ngClass]="{ 'is-invalid': submitted && f['language']?.errors }">
+                                    <option value="" disabled>{{ 'FORMS.SELECT_LANGUAGE' | translate }}</option>
+                                    <option value="german">{{ 'FORMS.LANGUAGE_GERMAN' | translate }}</option>
+                                    <option value="english">{{ 'FORMS.LANGUAGE_ENGLISH' | translate }}</option>
+                                </select>
+                                <div class="invalid-feedback" *ngIf="submitted && f['language']?.errors">
+                                    {{ 'VALIDATION.REQUIRED' | translate }}
+                                </div>
+                            </div>
+                            <div class="col-lg-3">
+                                <label class="form-label">{{ 'FORMS.DEFAULT_IMAGE' | translate }} <span class="text-danger">*</span></label>
+                                <select class="form-select" formControlName="default_image"
+                                    [ngClass]="{ 'is-invalid': submitted && f['default_image']?.errors }">
+                                    <option value="" disabled>{{ 'FORMS.SELECT_DEFAULT_IMAGE' | translate }}</option>
+                                    <option *ngFor="let img of defaultImages" [value]="img.value">{{ img.labelKey | translate }}</option>
+                                </select>
+                                <div class="invalid-feedback" *ngIf="submitted && f['default_image']?.errors">
+                                    {{ 'VALIDATION.REQUIRED' | translate }}
+                                </div>
+                            </div>
+                            <div class="col-lg-3">
+                                <label class="form-label">{{ 'FORMS.HAVE_QR' | translate }}?</label>
                                 <select class="form-select js-choice z-index-9" 
                                 formControlName="have_qr" aria-label=".form-select-sm"
                                 [ngClass]="{ 'is-invalid': submitted && f['have_qr']?.errors }">
-                                    <option value="" selected disabled>Select Value?</option>
-                                    <option value='true'>Yes</option>
-                                    <option value='false'>No</option>
+                                    <option value="" selected disabled>{{ 'FORMS.SELECT_VALUE' | translate }}?</option>
+                                    <option value='true'>{{ 'COMMON.YES' | translate }}</option>
+                                    <option value='false'>{{ 'COMMON.NO' | translate }}</option>
                                 </select>
                             </div>
                             <div class="col-lg-3">
-                                <label class="form-label">Reward PDF</label>
+                                <label class="form-label">{{ 'FORMS.REWARD_PDF' | translate }}</label>
                                 <input type="file" class="form-control" accept="application/pdf" placeholder=""
                                 (change)="onFileSelected($event, 'reward')">
+                            </div>
+
+                            <div class="col-12">
+                                <label class="form-label">{{ 'FORMS.LIST_IMAGE' | translate }}</label>
+                                <div class="d-flex flex-wrap gap-3 align-items-start">
+                                    <div class="flex-grow-1" style="min-width: 220px;">
+                                        <input type="file" class="form-control" accept="image/jpeg,image/png,.jpg,.jpeg,.png"
+                                            (change)="onListImageSelected($event)">
+                                        <small class="text-muted d-block mt-2">{{ 'FORMS.LIST_IMAGE_HELP' | translate }}</small>
+                                        <div class="d-flex gap-2 mt-2" *ngIf="listImagePreview || currentListImage">
+                                            <div *ngIf="listImagePreview">
+                                                <img [src]="listImagePreview" alt="" class="rounded"
+                                                    style="width: 120px; height: 120px; object-fit: cover;">
+                                            </div>
+                                            <div *ngIf="!listImagePreview && currentListImage">
+                                                <small class="text-muted d-block">{{ 'FORMS.CURRENT_LIST_IMAGE' | translate }}</small>
+                                                <img [src]="currentListImage" alt="" class="rounded"
+                                                    style="width: 120px; height: 120px; object-fit: cover;">
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="text-center">
+                                        <small class="text-muted d-block mb-1">{{ 'FORMS.LIST_IMAGE_EXAMPLE' | translate }}</small>
+                                        <img src="assets/mcu10/MCU-10_example-image_hunt-1200x1200.svg"
+                                            alt="Example"
+                                            class="rounded border"
+                                            style="width: 120px; height: 120px; object-fit: cover;">
+                                    </div>
+                                </div>
                             </div>
                           
 
                             <hr />
-                           <h3>Create Quiz Options</h3>
+                           <h3>{{ 'FORMS.QUIZ_OPTIONS' | translate }}</h3>
                            <hr />
                             <div formArrayName="questions">
                                 <div class="card mb-4" *ngFor="let questionGroup of questForm.get('questions').controls; let i=index"
