@@ -4,6 +4,7 @@ import { RestApiService } from '../api/rest-api.service';
 export type QuestUploadFieldType =
   | 'quest_file'
   | 'reward'
+  | 'reward_preview'
   | 'option1'
   | 'option2'
   | 'option3'

@@ -6,6 +6,7 @@ import { Router } from '@angular/router';
 import Swal from 'sweetalert2';
 import { AuthService } from '../../../services/auth/auth.service';
 import { TranslateService } from '@ngx-translate/core';
+import { environment } from '../../../../environments/environment';
 declare var $: any;
 
 @Component({
@@ -148,7 +149,7 @@ export class ListQuestGroupComponent implements OnInit {
         this.groupQuestsMessage = (res?.message ?? '').toString();
         const data = res?.data;
         const raw = Array.isArray(data) ? data : [];
-        this.groupQuests = this.sortQuestsChronological(raw);
+        this.groupQuests = this.sortQuestsByPosition(raw);
         this.loadGroupPurchases(gid);
         setTimeout(() => {
           $('#viewQuestsInGroup').modal('show');
@@ -177,17 +178,40 @@ export class ListQuestGroupComponent implements OnInit {
     return 'simple';
   }
 
-  /** Oldest first (quest 1 → N), stable tie-breaker by id. */
-  sortQuestsChronological(quests: any[]): any[] {
+  questLandingUrl(quest: any): string {
+    const id = quest?.id ?? quest?._id;
+    return id ? `${environment.partnerProfilePublicBaseUrl}/z/${id}` : (quest?.qr_code || '');
+  }
+
+  saveQuestPosition(quest: any, event: any) {
+    const position = parseInt(event?.target?.value, 10);
+    const questId = quest?.id ?? quest?._id;
+    if (!questId || !Number.isFinite(position) || position < 1) {
+      return;
+    }
+    this.api.post('quest/updateQuestPosition', { quest_id: questId, position })
+      .then(() => {
+        quest.position = position;
+        this.groupQuests = this.sortQuestsByPosition(this.groupQuests);
+      })
+      .catch(() => {
+        this.helper.failureToast(this.translate.instant('MESSAGES.ERROR_TRY_AGAIN'));
+      });
+  }
+
+  sortQuestsByPosition(quests: any[]): any[] {
     return [...quests].sort((a, b) => {
+      const pa = Number(a?.position);
+      const pb = Number(b?.position);
+      const aOk = Number.isFinite(pa);
+      const bOk = Number.isFinite(pb);
+      if (aOk && bOk && pa !== pb) return pa - pb;
+      if (aOk && !bOk) return -1;
+      if (!aOk && bOk) return 1;
       const ta = this.parseQuestDateMs(a?.created_at);
       const tb = this.parseQuestDateMs(b?.created_at);
-      if (ta !== tb) {
-        return ta - tb;
-      }
-      const ida = String(a?.id ?? a?._id ?? '');
-      const idb = String(b?.id ?? b?._id ?? '');
-      return ida.localeCompare(idb);
+      if (ta !== tb) return ta - tb;
+      return String(a?.id ?? a?._id ?? '').localeCompare(String(b?.id ?? b?._id ?? ''));
     });
   }
 

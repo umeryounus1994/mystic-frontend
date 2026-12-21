@@ -7,6 +7,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { SafeUrl } from '@angular/platform-browser';
 import { TranslateService } from '@ngx-translate/core';
 import Swal from 'sweetalert2';
+import { assertMinWidth, generatePdfPreview, isJpegOrPng, isPdf } from '../../../services/media/adventure-media';
 
 @Component({
   selector: 'app-create-hunt',
@@ -19,6 +20,8 @@ export class CreateHuntComponent implements OnInit {
   allCreatures: any = [];
   optionFiles: (File | undefined)[] = [];
   reward: File | undefined = undefined;
+  rewardPreview: File | undefined = undefined;
+  rewardPreviewManual = false;
   listImage: File | undefined = undefined;
   listImagePreview: string | null = null;
   public QrCode: string = "";
@@ -154,6 +157,7 @@ export class CreateHuntComponent implements OnInit {
       no_of_xp: [1, [Validators.required, Validators.min(1)]],
       no_of_crypes: [0, [Validators.required, Validators.min(0)]],
       level_increase: [0, [Validators.required, Validators.min(0)]],
+      reward_title: [''],
       mythica_ID: ['', Validators.required],
       hunt_latitude: ['', [Validators.required, this.validateLatitude]],
       hunt_longitude: ['', [Validators.required, this.validateLongitude]],
@@ -438,6 +442,7 @@ export class CreateHuntComponent implements OnInit {
     fD.append('no_of_xp', formData?.no_of_xp);
     fD.append('no_of_crypes', formData?.no_of_crypes);
     fD.append('level_increase', formData?.level_increase);
+    fD.append('reward_title', formData?.reward_title || '');
     fD.append('mythica_ID', formData?.mythica_ID);
     fD.append('hunt_latitude', formData?.hunt_latitude);
     fD.append('hunt_longitude', formData?.hunt_longitude);
@@ -462,6 +467,9 @@ export class CreateHuntComponent implements OnInit {
     });
     if(this.reward){
       fD.append('reward', this.reward!, this.reward?.name);
+    }
+    if (this.rewardPreview) {
+      fD.append('reward_preview', this.rewardPreview, this.rewardPreview.name);
     }
     if (this.listImage) {
       fD.append('treasure_hunt_image', this.listImage, this.listImage.name);
@@ -519,14 +527,48 @@ export class CreateHuntComponent implements OnInit {
     return emptyFieldsQuestions;
   }
 
-  onFileSelected(event: any, type: string | number) {
-    if (type === 'reward') {
-      this.reward = event.target.files[0];
+  async onFileSelected(event: any, type: string | number) {
+    const file: File | undefined = event?.target?.files?.[0];
+    if (!file) {
       return;
+    }
+    if (type === 'reward') {
+      if (!isPdf(file)) {
+        Swal.fire("Validation Error!", "Reward file must be a PDF", "error");
+        event.target.value = '';
+        return;
+      }
+      this.reward = file;
+      if (!this.rewardPreviewManual) {
+        try {
+          this.rewardPreview = await generatePdfPreview(file);
+        } catch {
+          this.rewardPreview = undefined;
+        }
+      }
+      return;
+    }
+    if (type === 'reward_preview') {
+      if (!isJpegOrPng(file)) {
+        Swal.fire("Validation Error!", "Reward preview must be JPG or PNG", "error");
+        event.target.value = '';
+        return;
+      }
+      this.rewardPreview = file;
+      this.rewardPreviewManual = true;
+      return;
+    }
+    if (isJpegOrPng(file)) {
+      const sizeError = await assertMinWidth(file);
+      if (sizeError) {
+        Swal.fire("Validation Error!", this.translate.instant('FORMS.IMAGE_TOO_NARROW'), "error");
+        event.target.value = '';
+        return;
+      }
     }
     const index = typeof type === 'number' ? type : parseInt(String(type).replace('option', ''), 10) - 1;
     if (!Number.isNaN(index) && index >= 0) {
-      this.optionFiles[index] = event.target.files[0];
+      this.optionFiles[index] = file;
     }
   }
 

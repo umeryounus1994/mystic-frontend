@@ -36,20 +36,50 @@
                             </div>
                    
                             <div class="col-lg-3">
+                                <label class="form-label">{{ 'QUEST_GROUP.PRICE_LEVEL' | translate }}</label>
+                                <select class="form-select" formControlName="price_level"
+                                    [ngClass]="{ 'is-invalid': submitted && f['price_level']?.errors }">
+                                    <option value="Free">Free</option>
+                                    <option value="1.99">1.99</option>
+                                    <option value="2.99">2.99</option>
+                                    <option value="4.99">4.99</option>
+                                    <option value="6.99">6.99</option>
+                                    <option value="9.99">9.99</option>
+                                </select>
+                            </div>
+                            <div class="col-lg-3">
                                 <label class="form-label">{{ 'QUEST_GROUP.PACKAGE' | translate }}</label>
-                                <select class="form-select js-choice z-index-9" 
-                                formControlName="group_package" aria-label=".form-select-sm"
-                                [ngClass]="{ 'is-invalid': submitted && f['group_package']?.errors }">
-                                    <option value="" selected disabled>{{ 'QUEST_GROUP.SELECT_PACKAGE' | translate }}</option>
+                                <select class="form-select" formControlName="group_package">
                                     <option value='Bronze'>{{ 'QUEST_GROUP.BRONZE' | translate }}</option>
                                     <option value='Gold'>{{ 'QUEST_GROUP.GOLD' | translate }}</option>
                                     <option value='Silver'>{{ 'QUEST_GROUP.SILVER' | translate }}</option>
                                 </select>
                             </div>
+                            <div class="col-12">
+                                <label class="form-label">{{ 'QUEST_GROUP.DESCRIPTION' | translate }}</label>
+                                <textarea class="form-control" rows="2" maxlength="200" formControlName="description"></textarea>
+                            </div>
+                            <div class="col-lg-6">
+                                <label class="form-label">{{ 'QUEST_GROUP.IMAGE' | translate }} <span class="text-danger">*</span></label>
+                                <input type="file" class="form-control" accept="image/jpeg,image/png,.jpg,.jpeg,.png"
+                                    (change)="onFileSelected($event, 'image')">
+                                <small class="text-muted">{{ 'QUEST_GROUP.IMAGE_HINT' | translate }}</small>
+                            </div>
                             <div class="col-lg-3">
                                 <label class="form-label">{{ 'FORMS.REWARD_PDF' | translate }}</label>
                                 <input type="file" class="form-control" accept="application/pdf" placeholder=""
                                 (change)="onFileSelected($event, 'reward')">
+                            </div>
+                            <div class="col-lg-3">
+                                <label class="form-label">{{ 'FORMS.REWARD_TITLE' | translate }}</label>
+                                <input type="text" class="form-control" formControlName="reward_title" maxlength="120">
+                                <small class="text-muted">{{ 'FORMS.REWARD_TITLE_HINT' | translate }}</small>
+                            </div>
+                            <div class="col-lg-3">
+                                <label class="form-label">{{ 'FORMS.REWARD_PREVIEW' | translate }}</label>
+                                <input type="file" class="form-control" accept="image/jpeg,image/png,.jpg,.jpeg,.png"
+                                    (change)="onFileSelected($event, 'reward_preview')">
+                                <small class="text-muted">{{ 'FORMS.REWARD_PREVIEW_HINT' | translate }}</small>
                             </div>
                 
                             <div>
