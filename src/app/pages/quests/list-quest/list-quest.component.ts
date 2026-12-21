@@ -6,6 +6,7 @@ import { Router } from '@angular/router';
 import { TranslateService } from '@ngx-translate/core';
 import Swal from 'sweetalert2';
 import { AuthService } from '../../../services/auth/auth.service';
+import { environment } from '../../../../environments/environment';
 declare var $: any;
 
 @Component({
@@ -151,9 +152,13 @@ export class ListQuestComponent implements OnInit {
     }
     
     this.sp.show();
-    const data = {
+    const positionVal = $("#questPosition").val();
+    const data: any = {
       quest_group_id: groupId,
       quest_id: this.questId
+    }
+    if (positionVal) {
+      data.position = positionVal;
     }
     this.api.post('Quest/addQuestToGroup', data)
     .then((response: any) => {
@@ -178,7 +183,10 @@ export class ListQuestComponent implements OnInit {
     this.mythicaModel = quest.mythica_model;
     // Fix: Check multiple possible field names for answers
     this.questions = quest.options || quest.questions || quest.answers || quest.quiz || [];
-    this.qrCode = quest.qr_code;
+    const questId = quest.id || quest._id;
+    this.qrCode = questId
+      ? `${environment.partnerProfilePublicBaseUrl}/z/${questId}`
+      : quest.qr_code;
     this.quest_image = quest.quest_image
   }
   async getAllAnalytics() {

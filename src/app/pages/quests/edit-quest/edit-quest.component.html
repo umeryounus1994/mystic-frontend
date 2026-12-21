@@ -25,6 +25,12 @@
                                 <label class="form-label">Quest Summary/Question</label>
                                 <textarea class="form-control" rows="3" formControlName="quest_question"
                                     [ngClass]="{ 'is-invalid': submitted && f['quest_question'].errors }"></textarea>
+                                <small class="text-muted">{{ 'FORMS.QUEST_SUMMARY_HINT' | translate }}</small>
+                            </div>
+                            <div class="col-12 mb-2">
+                                <label class="form-label">{{ 'FORMS.QUEST_DESCRIPTION' | translate }}</label>
+                                <textarea class="form-control" rows="2" maxlength="200" formControlName="description"></textarea>
+                                <small class="text-muted">{{ 'FORMS.QUEST_DESCRIPTION_HINT' | translate }}</small>
                             </div>
                             <div class="col-lg-2">
                                 <label class="form-label">Quest Type</label>
@@ -40,10 +46,10 @@
                             <div class="col-lg-7 mb-1">
                                 <label class="form-label">Quest File</label>
                                 <input type="file" class="form-control"
-                                accept="image/*, video/*"
+                                accept="image/jpeg,image/png,video/mp4,.jpg,.jpeg,.png,.mp4"
                                 (change)="onFileSelectedQuest($event)"
                                     placeholder="Answer">
-                                <small class="text-muted">{{ 'FORMS.VIDEO_MAX_SIZE_HINT' | translate }}</small>
+                                <small class="text-muted">{{ 'FORMS.STATION_FILE_HINT' | translate }}</small>
                                     <span class="d-flex gap-2 mt-2" *ngIf="questimg">
                                         <button type="button" class="btn btn-sm btn-outline-primary" (click)="openExternalFile(questimg)">View File</button>
                                         <button type="button" class="btn btn-sm btn-outline-secondary" (click)="downloadExternalFile(questimg)">Download</button>
@@ -65,6 +71,7 @@
                                 <label class="form-label">Quest Password (Optional)</label>
                                 <input type="password" class="form-control" placeholder="Enter password"
                                     formControlName="quest_password">
+                                <small class="text-muted">{{ 'FORMS.QUEST_PASSWORD_HINT' | translate }}</small>
                             </div>
                             <div class="col-lg-3">
                                 <label class="form-label">Link to Activity (Optional)</label>
@@ -103,8 +110,21 @@
                                     <button type="button" class="btn btn-sm btn-outline-secondary" (click)="downloadExternalFile(rewardFile)">Download</button>
                                 </span>
                             </div>
+                            <div class="col-lg-3">
+                                <label class="form-label">{{ 'FORMS.REWARD_TITLE' | translate }}</label>
+                                <input type="text" class="form-control" formControlName="reward_title" maxlength="120">
+                                <small class="text-muted">{{ 'FORMS.REWARD_TITLE_HINT' | translate }}</small>
+                            </div>
+                            <div class="col-lg-3">
+                                <label class="form-label">{{ 'FORMS.REWARD_PREVIEW' | translate }}</label>
+                                <input type="file" class="form-control" accept="image/jpeg,image/png,.jpg,.jpeg,.png"
+                                    (change)="onFileSelected($event, 'reward_preview')">
+                                <small class="text-muted">{{ 'FORMS.REWARD_PREVIEW_HINT' | translate }}</small>
+                                <img *ngIf="existingRewardPreview" [src]="existingRewardPreview" alt="" class="img-fluid rounded border mt-2" style="max-height:80px">
+                            </div>
                 
                             <label class="form-label">Answers</label>
+                            <small class="text-muted d-block mb-2">{{ 'FORMS.ANSWER_IMAGE_HINT' | translate }}</small>
                             <div formArrayName="questions">
                                 <div class="row mb-3" *ngFor="let quantity of questions().controls; let i=index"
                                     [formGroupName]="i">
@@ -115,7 +135,7 @@
                                     </div>
                                     <div class="col-lg-3 mb-1">
                                         <input type="file" class="form-control"
-                                        accept="image/*, video/*"
+                                        accept="image/jpeg,image/png,.jpg,.jpeg,.png"
                                         (change)="onFileSelectedOptions($event, 'option'+(i+1))"
                                             placeholder="Answer">
                                     </div>

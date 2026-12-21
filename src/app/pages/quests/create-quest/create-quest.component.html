@@ -30,6 +30,12 @@
                                     <div *ngIf="f['quest_question'].errors['minlength']">{{ 'VALIDATION.QUEST_QUESTION_MIN' | translate }}</div>
                                     <div *ngIf="f['quest_question'].errors['maxlength']">{{ 'VALIDATION.QUEST_QUESTION_MAX' | translate }}</div>
                                 </div>
+                                <small class="text-muted">{{ 'FORMS.QUEST_SUMMARY_HINT' | translate }}</small>
+                            </div>
+                            <div class="col-12 mb-2">
+                                <label class="form-label">{{ 'FORMS.QUEST_DESCRIPTION' | translate }}</label>
+                                <textarea class="form-control" rows="2" maxlength="200" formControlName="description"></textarea>
+                                <small class="text-muted">{{ 'FORMS.QUEST_DESCRIPTION_HINT' | translate }}</small>
                             </div>
                             <div class="col-lg-2">
                                 <label class="form-label">{{ 'FORMS.QUEST_TYPE' | translate }} <span class="text-danger">*</span></label>
@@ -47,9 +53,9 @@
                             </div>
                             <div class="col-lg-7 mb-1">
                                 <label class="form-label">{{ 'FORMS.QUEST_FILE' | translate }}</label>
-                                <input type="file" class="form-control" accept="image/*, video/*"
+                                <input type="file" class="form-control" accept="image/jpeg,image/png,video/mp4,.jpg,.jpeg,.png,.mp4"
                                     (change)="onFileSelectedQuest($event)" placeholder="Answer">
-                                <small class="text-muted">{{ 'FORMS.VIDEO_MAX_SIZE_HINT' | translate }}</small>
+                                <small class="text-muted">{{ 'FORMS.STATION_FILE_HINT' | translate }}</small>
                             </div>
                             <div class="col-lg-3" *ngIf="auth.isAdmin">
                                 <label class="form-label">{{ 'FORMS.NO_OF_XP' | translate }} <span class="text-danger">*</span></label>
@@ -78,6 +84,7 @@
                                 <label class="form-label">{{ 'FORMS.QUEST_PASSWORD_OPTIONAL' | translate }}</label>
                                 <input type="password" class="form-control" [placeholder]="'FORMS.ENTER_PASSWORD' | translate"
                                     formControlName="quest_password">
+                                <small class="text-muted">{{ 'FORMS.QUEST_PASSWORD_HINT' | translate }}</small>
                             </div>
                             <div class="col-lg-3">
                                 <label class="form-label">{{ 'FORMS.LINK_TO_ACTIVITY' | translate }}</label>
@@ -131,8 +138,20 @@
                                 <input type="file" class="form-control" accept="application/pdf" placeholder=""
                                     (change)="onFileSelected($event, 'reward')">
                             </div>
+                            <div class="col-lg-3">
+                                <label class="form-label">{{ 'FORMS.REWARD_TITLE' | translate }}</label>
+                                <input type="text" class="form-control" formControlName="reward_title" maxlength="120">
+                                <small class="text-muted">{{ 'FORMS.REWARD_TITLE_HINT' | translate }}</small>
+                            </div>
+                            <div class="col-lg-3">
+                                <label class="form-label">{{ 'FORMS.REWARD_PREVIEW' | translate }}</label>
+                                <input type="file" class="form-control" accept="image/jpeg,image/png,.jpg,.jpeg,.png"
+                                    (change)="onFileSelected($event, 'reward_preview')">
+                                <small class="text-muted">{{ 'FORMS.REWARD_PREVIEW_HINT' | translate }}</small>
+                            </div>
 
                             <label class="form-label">{{ 'FORMS.ANSWERS' | translate }}</label>
+                            <small class="text-muted d-block mb-2">{{ 'FORMS.ANSWER_IMAGE_HINT' | translate }}</small>
                             <div formArrayName="questions">
                                 <div class="row mb-3" *ngFor="let quantity of questions().controls; let i=index; trackBy: trackByIndex"
                                     [formGroupName]="i">
@@ -143,7 +162,7 @@
                                     </div>
                                     <div class="col-lg-3 mb-1">
                                         <input type="file" class="form-control"
-                                            accept="image/*, video/*"
+                                            accept="image/jpeg,image/png,.jpg,.jpeg,.png"
                                             (change)="onFileSelectedOptions($event, 'option'+(i+1))"
                                             [placeholder]="'FORMS.CORRECT_ANSWER' | translate">
                                     </div>
@@ -177,13 +196,20 @@
                                     </div>
                                 </div>
                             </div>
-                            <div>
+                            <div *ngIf="!createdQuestId">
+                                <p class="text-muted small mb-2">{{ 'FORMS.QUEST_QR_AFTER_CREATE' | translate }}</p>
+                            </div>
+                            <div *ngIf="createdQuestId">
+                                <p class="mb-2">{{ 'FORMS.QUEST_QR_READY' | translate }}</p>
                                 <qrcode (qrCodeURL)="onChangeURL($event)" [qrdata]="QrCode" [width]="256"
                                     [errorCorrectionLevel]="'M'"></qrcode>
-                                <a [href]="qrCodeDownloadLink" download="qrcode">{{ 'FORMS.DOWNLOAD' | translate }}</a>
+                                <a [href]="qrCodeDownloadLink" download="quest-qrcode">{{ 'FORMS.DOWNLOAD' | translate }}</a>
+                                <p class="small text-muted mt-2">{{ QrCode }}</p>
                             </div>
                             <div class="d-sm-flex justify-content-end">
-                                <button type="submit" class="btn btn-primary mb-0">{{ 'COMMON.CREATE' | translate }}</button>
+                                <button *ngIf="!createdQuestId" type="submit" class="btn btn-primary mb-0">{{ 'COMMON.CREATE' | translate }}</button>
+                                <button *ngIf="createdQuestId" type="button" class="btn btn-primary mb-0"
+                                    (click)="router.navigate(['quest/list-quest'])">{{ 'COMMON.BACK' | translate }}</button>
                             </div>
                         </form>
 

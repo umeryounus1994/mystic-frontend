@@ -9,6 +9,8 @@ import Swal from 'sweetalert2';
 import { AuthService } from '../../../services/auth/auth.service';
 import { TranslateService } from '@ngx-translate/core';
 import { QuestUploadService } from '../../../services/quest/quest-upload.service';
+import { environment } from '../../../../environments/environment';
+import { assertMinWidth, generatePdfPreview, isJpegOrPng } from '../../../services/media/adventure-media';
 
 @Component({
   selector: 'app-create-quest',
@@ -23,6 +25,9 @@ export class CreateQuestComponent implements OnInit {
   allCreatures: any = [];
   allActivities: any = [];
   reward: File | undefined = undefined;
+  rewardPreview: File | undefined = undefined;
+  rewardPreviewManual = false;
+  createdQuestId = '';
   quest_file: File | undefined = undefined;
   option1: File | undefined = undefined;
   option2: File | undefined = undefined;
@@ -50,12 +55,14 @@ export class CreateQuestComponent implements OnInit {
       this.questForm = this.fb.group({
         quest_question: ['', [Validators.required, Validators.minLength(5), Validators.maxLength(500)]],
         quest_title: ['', [Validators.required, Validators.minLength(5), Validators.maxLength(100)]],
+        description: ['', Validators.maxLength(200)],
         quest_password: [''], // Optional password field
         activity_id: [''], // Optional activity link
         quest_context: ['standalone'], // Default to standalone
         no_of_xp: [1, [Validators.required, Validators.min(1)]], // Changed from 0 to 1
         no_of_crypes: [0, [Validators.required, Validators.min(0)]],
         level_increase: [0, [Validators.required, Validators.min(0)]],
+        reward_title: [''],
         mythica_ID: ['', Validators.required],
         quest_type: ['', Validators.required],
         qr_code: [this.QrCode],
@@ -65,12 +72,14 @@ export class CreateQuestComponent implements OnInit {
       this.questForm = this.fb.group({
         quest_question: ['', [Validators.required, Validators.minLength(5), Validators.maxLength(500)]],
         quest_title: ['', [Validators.required, Validators.minLength(5), Validators.maxLength(100)]],
+        description: ['', Validators.maxLength(200)],
         quest_password: [''], // Optional password field
         activity_id: [''], // Add this line
         quest_context: ['standalone'], // Add this line
         no_of_xp: [1, [Validators.min(1)]], // Changed from 0 to 1
         no_of_crypes: [0, [Validators.min(0)]],
         level_increase: [0, [Validators.required, Validators.min(0)]],
+        reward_title: [''],
         mythica_ID: ['', Validators.required],
         qr_code: [this.QrCode],
         quest_type: ['', Validators.required],
@@ -238,6 +247,7 @@ export class CreateQuestComponent implements OnInit {
       const fD = new FormData();
       fD.append('quest_question', formData?.quest_question);
       fD.append('quest_title', formData?.quest_title);
+      fD.append('description', formData?.description || '');
       if (formData?.quest_password) {
         fD.append('quest_password', formData?.quest_password);
       }
@@ -248,6 +258,7 @@ export class CreateQuestComponent implements OnInit {
       fD.append('no_of_xp', formData?.no_of_xp);
       fD.append('no_of_crypes', formData?.no_of_crypes);
       fD.append('level_increase', formData?.level_increase);
+      fD.append('reward_title', formData?.reward_title || '');
       fD.append('mythica_ID', formData?.mythica_ID);
       fD.append('qr_code', formData?.qr_code);
       fD.append('quest_type', formData?.quest_type);
@@ -255,6 +266,10 @@ export class CreateQuestComponent implements OnInit {
       if (this.reward) {
         const rewardUrl = await this.questUpload.uploadFile(this.reward, 'reward', questTitle);
         fD.append('reward_file_url', rewardUrl);
+      }
+      if (this.rewardPreview) {
+        const previewUrl = await this.questUpload.uploadFile(this.rewardPreview, 'reward_preview', questTitle);
+        fD.append('reward_preview_url', previewUrl);
       }
 
       if (this.quest_file) {
@@ -264,15 +279,18 @@ export class CreateQuestComponent implements OnInit {
 
       fD.append('questions', JSON.stringify(validQuestions));
 
-      await this.api.postImageData('quest/createQuest', fD);
+      const response: any = await this.api.postImageData('quest/createQuest', fD);
 
       this.sp.hide();
-      setTimeout(() => {
-        this.helper.successToast("Quest Created Successfully");
-      }, 1000);
-      setTimeout(() => {
-        this.router.navigate(['quest/list-quest']);
-      }, 2000);
+      const createdId = response?.data?.quest?._id || response?.data?._id;
+      if (createdId) {
+        this.createdQuestId = String(createdId);
+        this.QrCode = `${environment.partnerProfilePublicBaseUrl}/z/${this.createdQuestId}`;
+        this.helper.successToast(this.translate.instant('FORMS.QUEST_QR_READY'));
+        return;
+      }
+      this.helper.successToast("Quest Created Successfully");
+      this.router.navigate(['quest/list-quest']);
     } catch (error: any) {
       this.sp.hide();
       const errorMessage =
@@ -285,7 +303,24 @@ export class CreateQuestComponent implements OnInit {
   }
 
   private validateQuestUploadFile(file: File, questType: string): boolean {
-    const isVideo = questType === 'video' || file.type.startsWith('video/');
+    const name = (file.name || '').toLowerCase();
+    const isVideo = questType === 'video' || file.type.startsWith('video/') || name.endsWith('.mp4');
+    const isJpgPng = file.type === 'image/jpeg' || file.type === 'image/png' || /\.(jpe?g|png)$/.test(name);
+    const isMp4 = file.type === 'video/mp4' || name.endsWith('.mp4');
+    if (questType === 'pdf') {
+      if (!(file.type === 'application/pdf' || name.endsWith('.pdf'))) {
+        Swal.fire("Validation Error!", "Reward file must be a PDF", "error");
+        return false;
+      }
+    } else if (questType === 'image') {
+      if (!isJpgPng) {
+        Swal.fire("Validation Error!", this.translate.instant('FORMS.ANSWER_IMAGE_HINT'), "error");
+        return false;
+      }
+    } else if (!isJpgPng && !isMp4) {
+      Swal.fire("Validation Error!", this.translate.instant('FORMS.STATION_FILE_HINT'), "error");
+      return false;
+    }
     const maxSize = isVideo ? 100 * 1024 * 1024 : 10 * 1024 * 1024;
 
     if (file.size > maxSize) {
@@ -301,9 +336,19 @@ export class CreateQuestComponent implements OnInit {
 
     return true;
   }
-  onFileSelected(event: any, type: string) {
+  async onFileSelected(event: any, type: string) {
     const file = event.target.files[0];
     if (!file) {
+      return;
+    }
+    if (type == 'reward_preview') {
+      if (!isJpegOrPng(file)) {
+        Swal.fire("Validation Error!", "Reward preview must be JPG or PNG", "error");
+        event.target.value = '';
+        return;
+      }
+      this.rewardPreview = file;
+      this.rewardPreviewManual = true;
       return;
     }
     if (!this.validateQuestUploadFile(file, 'pdf')) {
@@ -312,9 +357,16 @@ export class CreateQuestComponent implements OnInit {
     }
     if(type == 'reward'){
       this.reward = file;
+      if (!this.rewardPreviewManual) {
+        try {
+          this.rewardPreview = await generatePdfPreview(file);
+        } catch {
+          this.rewardPreview = undefined;
+        }
+      }
     }
   }
-  onFileSelectedQuest(event: any) {
+  async onFileSelectedQuest(event: any) {
     const file = event.target.files[0];
     if (!file) {
       return;
@@ -324,9 +376,17 @@ export class CreateQuestComponent implements OnInit {
       event.target.value = '';
       return;
     }
+    if (isJpegOrPng(file)) {
+      const sizeError = await assertMinWidth(file);
+      if (sizeError) {
+        Swal.fire("Validation Error!", this.translate.instant('FORMS.IMAGE_TOO_NARROW'), "error");
+        event.target.value = '';
+        return;
+      }
+    }
     this.quest_file = file;
   }
-  onFileSelectedOptions(event: any, type: string) {
+  async onFileSelectedOptions(event: any, type: string) {
     // Extract the index from type (e.g., 'option1' -> 1)
     const optionIndex = parseInt(type.replace('option', ''), 10);
     
@@ -337,6 +397,12 @@ export class CreateQuestComponent implements OnInit {
         return;
       }
       if (!this.validateQuestUploadFile(file, 'image')) {
+        event.target.value = '';
+        return;
+      }
+      const sizeError = await assertMinWidth(file);
+      if (sizeError) {
+        Swal.fire("Validation Error!", this.translate.instant('FORMS.IMAGE_TOO_NARROW'), "error");
         event.target.value = '';
         return;
       }

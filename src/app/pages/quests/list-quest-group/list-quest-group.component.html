@@ -18,7 +18,7 @@
                     <tr>
 
                         <th scope="col" class="border-0 rounded-start">{{ 'QUEST_GROUP.GROUP_NAME' | translate }}</th>
-                        <th scope="col" class="border-0">{{ 'QUEST_GROUP.PACKAGE' | translate }}</th>
+                        <th scope="col" class="border-0">{{ 'QUEST_GROUP.PRICE_LEVEL' | translate }}</th>
                         <th scope="col" class="border-0">{{ 'FORMS.NO_OF_CRYPES' | translate }}</th>
                         <th scope="col" class="border-0">{{ 'QUEST_GROUP.PAYMENT_QR' | translate }}</th>
                         <th scope="col" class="border-0">{{ 'COMMON.STATUS' | translate }}</th>
@@ -36,7 +36,7 @@
                         (keydown.space)="$event.preventDefault(); viewQuestsInGroup(q)">
 
                         <td>{{ getGroupNamePreview(q) }}</td>
-                        <td>{{ q.package }}</td>
+                        <td>{{ q.price_level || 'Free' }}</td>
                         <td>{{ q.no_of_crypes }}</td>
                         <td (click)="$event.stopPropagation()">
                             <qrcode *ngIf="q.qr_code || q.payment_qr_code" [qrdata]="q.qr_code || q.payment_qr_code" [width]="72" [errorCorrectionLevel]="'M'"></qrcode>
@@ -138,8 +138,12 @@
                         <div class="card-header bg-body-secondary d-flex flex-wrap align-items-center justify-content-between gap-2 py-3">
                             <div class="d-flex align-items-center gap-2 flex-wrap">
                                 <span class="badge bg-primary rounded-pill px-3 py-2">
-                                    {{ 'QUEST_GROUP.QUEST_INDEX' | translate: { n: idx + 1, total: groupQuests.length } }}
+                                    {{ 'QUEST_GROUP.QUEST_INDEX' | translate: { n: quest.position || (idx + 1), total: groupQuests.length } }}
                                 </span>
+                                <label class="small mb-0">{{ 'QUEST_GROUP.POSITION' | translate }}</label>
+                                <input type="number" min="1" class="form-control form-control-sm" style="width:80px"
+                                    [value]="quest.position || (idx + 1)"
+                                    (change)="saveQuestPosition(quest, $event)">
                                 <span *ngIf="quest.status == 'active'" class="badge bg-success bg-opacity-10 text-success">{{ 'COMMON.ACTIVE' | translate }}</span>
                                 <span *ngIf="quest.status == 'deleted'" class="badge bg-danger bg-opacity-10 text-danger">{{ 'COMMON.DELETED' | translate }}</span>
                                 <span class="badge bg-secondary bg-opacity-10 text-secondary text-uppercase">{{ getQuestType(quest) }}</span>
@@ -160,8 +164,8 @@
                             <div class="row g-4 mb-4">
                                 <div class="col-md-4" *ngIf="quest.qr_code">
                                     <h6 class="text-uppercase text-muted small mb-2">{{ 'QUEST_GROUP.QR_CODE' | translate }}</h6>
-                                    <qrcode [qrdata]="quest.qr_code" [width]="112" [errorCorrectionLevel]="'M'"></qrcode>
-                                    <div class="small text-muted mt-1 font-monospace">{{ quest.qr_code }}</div>
+                                    <qrcode [qrdata]="questLandingUrl(quest)" [width]="112" [errorCorrectionLevel]="'M'"></qrcode>
+                                    <div class="small text-muted mt-1 font-monospace">{{ questLandingUrl(quest) }}</div>
                                 </div>
                                 <div [class]="quest.qr_code ? 'col-md-8' : 'col-12'">
                                     <h6 class="text-uppercase text-muted small mb-2">{{ 'QUEST_GROUP.REWARDS_AND_PROGRESS' | translate }}</h6>

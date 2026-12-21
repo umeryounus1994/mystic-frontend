@@ -88,6 +88,17 @@
                                 <input type="file" class="form-control" accept="application/pdf" placeholder=""
                                 (change)="onFileSelected($event, 'reward')">
                             </div>
+                            <div class="col-lg-3">
+                                <label class="form-label">{{ 'FORMS.REWARD_TITLE' | translate }}</label>
+                                <input type="text" class="form-control" formControlName="reward_title" maxlength="120">
+                                <small class="text-muted">{{ 'FORMS.REWARD_TITLE_HINT' | translate }}</small>
+                            </div>
+                            <div class="col-lg-3">
+                                <label class="form-label">{{ 'FORMS.REWARD_PREVIEW' | translate }}</label>
+                                <input type="file" class="form-control" accept="image/jpeg,image/png,.jpg,.jpeg,.png"
+                                    (change)="onFileSelected($event, 'reward_preview')">
+                                <small class="text-muted">{{ 'FORMS.REWARD_PREVIEW_HINT' | translate }}</small>
+                            </div>
 
                             <div class="col-lg-3">
                                 <label class="form-label">{{ 'FORMS.LANGUAGE' | translate }} <span class="text-danger">*</span></label>
@@ -241,8 +252,9 @@
                                             <div class="col-lg-3 mb-3">
                                                 <label class="form-label">{{ 'COMMON.UPLOAD' | translate }}</label>
                                                 <input type="file" class="form-control" placeholder=""
-                                                accept="image/*, video/mp4"
+                                                accept="image/jpeg,image/png,video/mp4,.jpg,.jpeg,.png,.mp4"
                                                     (change)="onFileSelected($event, i)">
+                                                <small class="text-muted">{{ 'FORMS.STATION_FILE_HINT' | translate }}</small>
                                             </div>
                                             
                                             <div class="col-12">
